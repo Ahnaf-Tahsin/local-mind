@@ -18,7 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm install --foreground-scripts
+      - run: node node_modules/electron/install.js
       - run: node scripts/build.mjs
       - uses: actions/upload-artifact@v4
         with:
