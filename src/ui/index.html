@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Local Mind | AI that lives on your device</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+<meta name="description" content="Local Mind runs AI privately on your own device and keeps working offline. Made by Ahnaf T. and Claude.">
+<meta name="theme-color" content="#f3f5f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c2622" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#f3f5f3;--pn:#fff;--ink:#17211c;--mute:#566a5f;--line:#d5ded8;--ac:#1d6b4f;--on:#fff;--me:#e1eee7;--bad:#b3261e;--warn:#8a5a00;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#1c2622;--pn:#25312c;--ink:#e6efe9;--mute:#9db3a7;--line:#38483f;--ac:#8fd3b6;--on:#12201a;--me:#2c4a3d;--bad:#ff8a80;--warn:#f0c26a;color-scheme:dark}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand b{font:400 1.3rem/1.15 var(--serif);display:block;letter-spacing:-.01em}.brand small{color:var(--mute);font-size:.78rem;display:block}
+.acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:.78rem;padding:2px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mute);white-space:nowrap}.pill:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--ac)}.pill.off:before{background:var(--warn)}
+#chip{max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;min-height:0;width:100%;max-width:880px;margin:0 auto;padding:22px max(14px,env(safe-area-inset-left)) 18px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+h1{margin:0 0 10px;font:400 clamp(2.1rem,6.4vw,3.5rem)/1.05 var(--serif);letter-spacing:-.025em;text-wrap:balance}
+h2{margin:0 0 4px;font:400 1.6rem/1.2 var(--serif)}h3{margin:0 0 6px;font-size:1rem}
+.lead{margin:0;color:var(--mute);max-width:54ch;font-size:1.05rem}
+.sec{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px}
+.name{font:400 1.35rem/1.2 var(--serif);margin:2px 0}
+.small{color:var(--mute);font-size:.88rem;margin:4px 0}.err{color:var(--bad)}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+input[type=text],select,textarea{font-size:16px;background:var(--pn);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+button{font-weight:600;background:var(--pn);border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--ac);border-color:var(--ac);color:var(--on)}button.danger{color:var(--bad)}button:disabled{opacity:.45;cursor:not-allowed}
+button:hover:not(:disabled){border-color:var(--ac)}button:active:not(:disabled){transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:0;font-size:.92rem}dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#rec button{margin-top:8px}#dev select{margin:4px 0 2px}#recheck{margin:4px 0}
+.off{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.off>div{flex:1;min-width:240px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:14px 0 4px}.tools input[type=text]{flex:1;min-width:150px}.tools label{display:flex;gap:7px;align-items:center;font-size:.9rem;color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}
+.row{display:flex;align-items:center;gap:12px;padding:14px 0 14px 12px;border-top:1px solid var(--line)}.row.rec{box-shadow:inset 3px 0 var(--ac)}.row.act{background:var(--me)}
+.info{flex:1;min-width:0;display:flex;flex-direction:column}.info b{overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:0 8px;margin:0 0 0 6px;vertical-align:middle}.tag.ac{color:var(--ac);border-color:var(--ac)}.tag.w{color:var(--warn);border-color:var(--warn)}
+details{margin:10px 0}summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}details select,details textarea{margin:8px 0}details ol{padding-left:20px}
+#chat{height:100%;display:flex;flex-direction:column;min-height:0}
+#log{flex:1;min-height:120px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:2px 2px 12px;-webkit-overflow-scrolling:touch}
+.m{max-width:92%;padding:10px 14px;border-radius:12px;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--me);white-space:pre-wrap}
+.ai{align-self:flex-start;background:var(--pn);border:1px solid var(--line)}
+.ai .body{white-space:pre-wrap}.sys{align-self:center;color:var(--mute);font-size:.88rem;white-space:pre-wrap;text-align:center}
+.live:after{content:"▍";color:var(--ac);animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.think{margin:0 0 8px;font-size:.88rem}.think>div{white-space:pre-wrap;color:var(--mute)}
+#hi{margin:auto;text-align:center;padding:18px 6px}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.chips button{font-weight:500;font-size:.88rem;border-radius:99px}
+.thumb{display:block;max-width:220px;border-radius:8px;margin-bottom:6px}.src{margin-top:6px;font-size:.84rem;color:var(--mute)}.src a{color:var(--ac);margin-right:12px}.act2{margin-top:6px}.act2 button,.cp{font-size:.78rem;padding:2px 9px;min-height:28px}
+pre{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:8px 0;white-space:pre}
+pre .cp{position:absolute;top:6px;right:6px}pre code{font:13px/1.5 ui-monospace,Consolas,monospace}.ic{font:.9em ui-monospace,Consolas,monospace;background:var(--bg);padding:1px 5px;border-radius:5px}
+#pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#pal button{font-size:.85rem;padding:3px 11px;min-height:32px}
+.comp{display:flex;gap:8px;align-items:flex-end}.comp textarea{resize:none;max-height:30vh}
+.bar2{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:8px;font-size:.88rem;color:var(--mute)}.bar2 input[type=range]{width:100px;accent-color:var(--ac)}.bar2 button{min-height:34px;padding:4px 12px}
+#toast{position:fixed;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--ink);color:var(--bg);border-radius:10px;max-width:92vw;animation:up .25s}@keyframes up{from{opacity:0;transform:translate(-50%,8px)}}
+footer{text-align:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));color:var(--mute);font-size:.83rem;border-top:1px solid var(--line)}footer b{color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:640px){.two{grid-template-columns:1fr}.row{flex-wrap:wrap}.info{flex-basis:100%}.row button{flex:1}.m{max-width:96%}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><rect width="64" height="64" rx="14" fill="#1d6b4f"/><path d="M15 46 32 17l17 29z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><g fill="#fff"><circle cx="15" cy="46" r="5.5"/><circle cx="32" cy="17" r="5.5"/><circle cx="49" cy="46" r="5.5"/></g></svg><div><b>Local Mind</b><small>Private AI on your own device</small></div></div>
+  <div class="acts"><span id="net" class="pill" role="status">Online</span><button id="chip">Models</button></div>
+</header>
+<main>
+<section id="lib">
+  <h1>AI that lives on your device.</h1>
+  <p class="lead">No account, no cloud. Download a model once and it keeps working with no internet at all.</p>
+  <div class="sec two"><div id="dev"></div><div id="rec" hidden></div></div>
+  <div class="sec off"><div><h3>AI engine</h3><p class="small" id="offt">Runs on your graphics chip when it can, and on the CPU when it cannot. Only model downloads and web searches use the internet.</p></div></div>
+  <p class="small err" id="gpu"></p>
+    <div id="prog" hidden><div class="bar"><i id="bar"></i></div><p class="small" id="pt"></p></div>
+  <div class="sec"><h2>Model library</h2>
+    <p class="small">Download as many models as you like and switch between them. Each is a one-time download. Tick “Show heavier models” for bigger, smarter ones that need a stronger device.</p>
+    <div class="tools"><input type="text" id="q" placeholder="Search models" aria-label="Search models"><label><input type="checkbox" id="big"> Show heavier models</label><button id="back" hidden>Back to chat</button><input type="text" id="hf" placeholder="Add a model: Hugging Face repo, like unsloth/gemma-3-1b-it-GGUF" aria-label="Add a model from Hugging Face"><button id="hfadd">Add</button></div>
+    <div id="rows"></div></div>
+  <div class="sec"><p class="small" id="store"></p><button class="danger" id="wipe">Delete all downloaded models</button>
+    <p class="small">Models are saved on this PC and work with no internet. This button also removes unfinished downloads.</p></div>
+</section>
+<section id="chat" hidden>
+  <div id="log" aria-live="polite"></div>
+  <div id="pal" hidden></div>
+  <div class="comp"><textarea id="in" rows="1" placeholder="Message, or type / for commands" aria-label="Message" enterkeyhint="send"></textarea><button id="att" hidden title="Attach a picture">Picture</button><input type="file" id="file" accept="image/*" hidden><button class="primary" id="send">Send</button><button id="stop" hidden>Stop</button></div>
+  <div class="bar2"><label title="Low: precise and repeatable. High: varied and imaginative, but less reliable.">Creativity <input type="range" id="temp" min="0" max="1.2" step="0.1" value="0.3"> <span id="tv">0.3 (precise)</span></label><label title="Searches the web and reads the top pages first, then answers from what it finds."><input type="checkbox" id="web"> Search the web</label><label id="thl" hidden><input type="checkbox" id="think"> Deep thinking</label><button id="retry">Regenerate</button><button id="clear">New chat</button><span id="stats"></span></div>
+  <p class="small" id="webn" hidden>Only your question is sent to a search engine, and the top pages are opened to read them. The chat itself stays on this PC. Needs internet.</p>
+  <details><summary>Instructions the AI must follow</summary>
+    <select id="preset" aria-label="Preset"></select>
+    <textarea id="sys" rows="3" placeholder="Your standing rules, for example: Always answer in three bullet points." aria-label="Custom instructions"></textarea>
+    <p class="small">The AI already follows your instructions exactly. Rules written here apply to every message.</p>
+  </details>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<footer>Made by <b>Ahnaf T.</b> and <b>Claude.ai</b></footer>
+<noscript><p style="padding:16px">Local Mind needs JavaScript to run.</p></noscript>
+
+<script type="module">
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const lm=window.lm,clean=e=>new Error(String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,""));
+let cid=0;
+const engineFor=()=>({
+  chat:{completions:{create:async req=>{
+    const body={messages:req.messages,stream:true,temperature:req.temperature,max_tokens:req.max_tokens};
+    if(req.extra_body&&"enable_thinking" in req.extra_body)body.chat_template_kwargs={enable_thinking:req.extra_body.enable_thinking};
+    const q=[];let wake=null,fin=false,err=null;
+    cid=lm.chat(body,m=>{if(m.type==="chunk")q.push(m.data);else{fin=true;if(m.type==="error")err=m.message}if(wake)wake()});
+    return(async function*(){let th=false;for(;;){
+      while(q.length){
+        const c=q.shift(),d=(c.choices&&c.choices[0]&&c.choices[0].delta)||{};let t="";
+        if(d.reasoning_content){if(!th){th=true;t="<think>\n"}t+=d.reasoning_content}
+        if(d.content){if(th){th=false;t+="\n</think>\n\n"}t+=d.content}
+        yield{choices:[{delta:{content:t}}],usage:c.timings?{extra:{decode_tokens_per_s:c.timings.predicted_per_second}}:null};
+      }
+      if(err)throw new Error(err);if(fin)return;
+      await new Promise(r=>wake=r);wake=null;
+    }})();
+  }}},
+  interruptGenerate(){lm.stop(cid)},resetChat(){},async unload(){await lm.unloadModel()}
+});
+const shim={
+  prebuiltAppConfig:{model_list:[]},
+  async list(){return(await lm.catalog()).map(c=>({model_id:c.id,vram_required_MB:c.memMB,dlGB:c.dlGB,vision:c.vision,model:""}))},
+  async hasModelInCache(id){return(await lm.state(id))==="done"},
+  async deleteModelAllInfoInCache(id){await lm.del(id)},
+  async CreateMLCEngine(id,o){
+    const off=lm.onProgress(p=>{if(o&&o.initProgressCallback)o.initProgressCallback(p)});
+    try{
+      const r=await lm.ensure(id,localStorage.getItem("lmp.cpu")==="1"),e=$("offt");
+      if(e)e.textContent="Engine running on "+(r.mode==="cpu"?"the CPU":"your graphics chip")+".";
+      return engineFor();
+    }catch(e){throw clean(e)}finally{off()}
+  }
+};
+const BASE="You are Local Mind, a direct and capable assistant running privately on the user's device. Follow the user's instructions exactly, including format, length and language. Answer clearly and get to the point. Do not lecture, moralize or pad answers with unnecessary warnings. Give practical, honest information, and mention a professional or a safety point only when it truly matters. If something is unclear, make a sensible assumption and state it in one short line. If you do not know something, say so.";
+const PRESETS={"General assistant":"","Study tutor":"Teach like a patient tutor: explain step by step in simple words, give one small example, then ask one short check question.","Writing editor":"Act as a careful editor. Improve clarity and tone, keep the meaning, and briefly list what you changed.","Code helper":"Act as a practical programmer. Give short, correct code with a one-line explanation.","Brainstorm partner":"Give a varied list of concrete ideas, then recommend which to try first and why."};
+for(const k in PRESETS)$("preset").add(new Option(k,k));
+const CMDS={
+ summarize:{d:"Summarize text in bullets",p:t=>`Summarize the following text in 3 to 5 short bullet points.\n\n${t}`},
+ translate:{d:"/translate <language>: <text>",p:t=>{const[l,...r]=t.split(":");return`Translate the following text into ${l.trim()}. Output only the translation.\n\n${r.join(":").trim()}`}},
+ explain:{d:"Explain simply with an example",p:t=>`Explain the following in simple words with one small example.\n\n${t}`},
+ rewrite:{d:"Fix and polish writing",p:t=>`Rewrite the following text so it is clear, correct and well written. Keep the meaning. Output only the rewritten text.\n\n${t}`},
+ plan:{d:"Step-by-step action plan",p:t=>`Make a practical step-by-step plan for this goal. Number each step and keep each to one sentence.\n\nGoal: ${t}`},
+ code:{d:"Write code for a task",p:t=>`Write correct, minimal code for this task, then explain it in two sentences.\n\nTask: ${t}`}
+};
+const LOCAL={help:"Show all commands",search:"/search <question> looks it up on the web, then answers",clear:"Start a new chat",model:"Open the model library",system:"/system <rules> sets standing instructions",export:"Save this chat as a text file",retry:"Regenerate the last answer"};
+const IDEAS=["Explain how the internet works in simple words","Write a polite email asking for more time on a deadline","/search How do solar panels work?","/translate Bangla: Good morning, how are you?"];
+
+let pic=null,lastCtx="",lastSrc=[],webllm,ALL=[],engine=null,activeId=null,busy=false,history=[],installed=new Set(),partial=new Set(),armed=null,REC=null,wl=null,retried=false,deferred=null;
+const D={mobile:/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||!!(navigator.userAgentData&&navigator.userAgentData.mobile),ram:navigator.deviceMemory||0,cpu:navigator.hardwareConcurrency||0,gpu:"Unknown",ok:false,f16:false,maxBuf:0,free:0,budget:0};
+const mb=m=>m.vram_required_MB||0,gb=m=>(mb(m)/1000).toFixed(1);
+const P=m=>{const x=m.model_id.match(/(?:^|[-_])(\d+(?:[._]\d+)?)([bBmM])(?=[-_]|$)/);return x?parseFloat(x[1].replace("_","."))*(/m/i.test(x[2])?.001:1):mb(m)/1100};
+const base=id=>id;
+const nice=b=>b.replace(/-(Instruct|instruct|it|Chat|chat)(?=-|$)/g,"").replace(/-/g," ").replace(/\b(\d+(?:\.\d+)?)b\b/,"$1B").replace(/^./,c=>c.toUpperCase());
+const dl=m=>(m.dlGB||.1).toFixed(1);
+const INFO=[[/vision/i,"Can look at pictures you attach, and answer questions about them."],[/qwen3/i,"Newest Qwen. Smart, and good with many languages. Can think step by step."],[/-R1-|deepseek/i,"Thinks step by step before it answers. Slower, but good at logic."],[/coder/i,"Built for writing and fixing code."],[/math/i,"Built for maths problems."],[/qwen/i,"Strong all-rounder. Good with many languages."],[/hermes/i,"Follows instructions very closely."],[/tinyllama/i,"Very small and fast. Basic answers."],[/llama/i,"Meta's popular chat model. Natural and clear."],[/phi/i,"Microsoft's compact model. Strong reasoning for its size."],[/gemma/i,"Google's model. Polished writing."],[/smollm/i,"Tiny and very quick. Good for short tasks."],[/mistral/i,"Well-rounded classic. Needs a strong device."]];
+const blurb=id=>(INFO.find(([r])=>r.test(id))||[0,"General chat model."])[1];
+const tier=m=>{const p=P(m);return p<=1.2?"Fastest":p<=3.5?"Balanced":p<=6?"Smart":"Smartest"};
+const fam=id=>/qwen3/i.test(id)?1.15:/qwen2\.5|llama-3|hermes-3|phi|gemma/i.test(id)?1:/mistral|hermes|zephyr|stablelm/i.test(id)?.85:/smollm/i.test(id)?.8:.5;
+const memErr=e=>/out of memory|oom\b|allocat|buffer size|maxbuffersize|exceeds? (the )?(max|limit)/i.test(String(e&&e.message||e)),lostErr=e=>/not loaded|device.*lost|lost.*device/i.test(String(e&&e.message||e));
+const fe=e=>{const s=String(e&&e.message||e);if(/quota/i.test(s))return"Your browser has no room left to save this model. Delete another model, or free some disk space.";if(lostErr(e))return"The graphics driver stopped. Close every browser window, open Local Mind again, and try a smaller model.";if(memErr(e))return"Your device ran out of memory for this model. Choose a smaller one. The recommended model is the safest choice.";return s};
+const ok=m=>(D.f16||!(m.required_features||[]).includes("shader-f16"))&&(!m.buffer_size_required_bytes||!D.maxBuf||m.buffer_size_required_bytes<=D.maxBuf);
+const pick=()=>ALL.filter(m=>ok(m)&&!/coder|math|-R1-|deepseek|-1k$/i.test(m.model_id)&&mb(m)>=250&&mb(m)<=D.budget).sort((a,b)=>P(b)*fam(b.model_id)-P(a)*fam(a.model_id)||mb(a)-mb(b))[0]||ALL.filter(ok)[0]||null;
+function cap(v){D.budget=Math.max(300,Math.min(D.budget,v));D.capped=true;try{sessionStorage.setItem("lmp.cap2",String(D.budget))}catch(e){}REC=pick()}
+async function recover(){
+  const id=activeId,m=ALL.find(x=>x.model_id===id);
+  try{if(engine)await engine.unload()}catch(e){}engine=null;
+  if(!retried&&id){retried=true;try{engine=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>{$("stats").textContent=r.text||""}});return true}catch(e){engine=null}}
+  activeId=null;return false;
+}
+
+async function detect(){
+  const h=await lm.hw();D.ok=D.can=D.f16=true;D.ram=Math.round(h.ramGB);D.cpu=h.cpus;D.gpu="Detecting…";D.free=h.freeDisk;D.mobile=false;D.maxBuf=0;
+  calcBudget();
+  lm.gpu().then(g=>{D.gpu=g||"Not detected";renderDevice()}).catch(()=>{});
+}
+function calcBudget(){
+  let sel=0;try{sel=+localStorage.getItem("lmp.mem")||0}catch(e){}
+  let b=sel?sel*850:(D.ram||8)*500;
+  if(!sel){if(D.cpu&&D.cpu<4)b*=.7;if(D.maxBuf&&D.maxBuf<=2.2e9)b=Math.min(b,1500)}
+  D.budget=Math.max(500,Math.round(b));D.capped=false;
+  try{const cp=+sessionStorage.getItem("lmp.cap2");if(cp>0){D.budget=Math.min(D.budget,cp);D.capped=true}}catch(e){}
+}
+function renderDevice(){
+  const rows=[["Device",D.mobile?"Phone or tablet":"Computer"],["Memory",D.ram+" GB"],["CPU threads",D.cpu||"Unknown"],["Graphics",D.gpu],["AI engine","Graphics chip, CPU as backup"],["Free storage",D.free>0?(D.free/1e9).toFixed(1)+" GB":"Unknown"]];
+  const g=$("dev");g.replaceChildren(el("h3",null,"Your device"));const l=el("dl");rows.forEach(([k,v])=>l.append(el("dt",null,k),el("dd",null,String(v))));g.appendChild(l);
+  g.appendChild(el("p","small","Read from this PC. It is never sent anywhere."));
+  const lb=el("label","small","Memory the AI may use "),sl=el("select");[["0","Auto"],["2","2 GB"],["4","4 GB"],["6","6 GB"],["8","8 GB"],["12","12 GB"],["16","16 GB"],["24","24 GB"],["32","32 GB or more"]].forEach(([v,t])=>sl.add(new Option(t,v)));
+  try{sl.value=localStorage.getItem("lmp.mem")||"0"}catch(e){}
+  sl.onchange=()=>{try{localStorage.setItem("lmp.mem",sl.value);sessionStorage.removeItem("lmp.cap2")}catch(e){}calcBudget();REC=pick();renderDevice();renderLib()};
+  lb.appendChild(sl);
+  const l2=el("label","small","Run on "),s2=el("select");[["0","Graphics chip, CPU if it fails"],["1","CPU only (slower, most compatible)"]].forEach(([v,t])=>s2.add(new Option(t,v)));
+  try{s2.value=localStorage.getItem("lmp.cpu")||"0"}catch(e){}
+  s2.onchange=()=>{try{localStorage.setItem("lmp.cpu",s2.value)}catch(e){}};
+  l2.appendChild(s2);g.append(lb,l2,el("p","small","Auto uses about half of your RAM for the AI. Raise it if you have plenty free."));
+}
+function renderRec(){
+  const r=$("rec");r.replaceChildren();if(!REC||!D.can){r.hidden=true;return}r.hidden=false;
+  r.append(el("h3",null,"Best for your device"),el("p","name",nice(base(REC.model_id))),el("p","small","Needs about "+gb(REC)+" GB of memory. Your estimated budget is "+(D.budget/1000).toFixed(1)+" GB."+(D.mobile?" On phones, smaller models run best. Use Wi-Fi for the download.":"")));
+  const on=installed.has(REC.model_id),b=el("button","primary",activeId===REC.model_id?"In use":on?"Use recommended model":"Download recommended model");b.disabled=busy||activeId===REC.model_id;b.onclick=()=>load(REC.model_id);r.appendChild(b);
+  if(D.capped){r.appendChild(el("p","small","The limit was lowered after a memory problem on this device."));const rb=el("button",null,"Reset memory limit");rb.onclick=()=>{try{sessionStorage.removeItem("lmp.cap2")}catch(e){}location.reload()};r.appendChild(rb)}
+}
+function show(v){
+  const f=()=>{$("lib").hidden=v!=="lib";$("chat").hidden=v!=="chat";$("back").hidden=!engine;$("chip").textContent=activeId?"Model: "+nice(base(activeId)):"Models";$("thl").hidden=!/qwen3/i.test(activeId||"");$("att").hidden=!((ALL.find(x=>x.model_id===activeId)||{}).vision);if(v==="chat")$("log").scrollTop=1e9};
+  document.startViewTransition&&!matchMedia("(prefers-reduced-motion:reduce)").matches?document.startViewTransition(f):f();
+}
+function groups(){
+  const g=new Map();for(const m of ALL)if(ok(m)){const b=base(m.model_id);g.has(b)?g.get(b).push(m):g.set(b,[m])}
+  return[...g.values()].map(v=>{v.sort((x,y)=>mb(x)-mb(y));const s=v.filter(m=>!/-1k$/.test(m.model_id)),fit=m=>mb(m)<=D.budget*1.3;return v.find(m=>installed.has(m.model_id)||partial.has(m.model_id))||(REC&&v.includes(REC)?REC:null)||s.find(fit)||v.find(fit)||s[0]||v[0]}).sort((a,b)=>mb(a)-mb(b));
+}
+function renderLib(){
+  renderRec();
+  const q=$("q").value.toLowerCase(),big=$("big").checked,box=$("rows");box.replaceChildren();
+  const items=groups().filter(m=>(nice(base(m.model_id))+" "+blurb(m.model_id)).toLowerCase().includes(q)&&(big||installed.has(m.model_id)||partial.has(m.model_id)||mb(m)<=D.budget*1.3));
+  if(!items.length)box.appendChild(el("p","small","No models match. Tick “Show heavier models” to see more."));
+  for(const m of items){
+    const id=m.model_id,on=installed.has(id),pt=partial.has(id),isRec=REC&&base(id)===base(REC.model_id);
+    const row=el("div","row"+(id===activeId?" act":"")+(isRec?" rec":"")),info=el("div","info"),t=el("b",null,nice(base(id)));
+    t.appendChild(el("span","tag",tier(m)));
+    if(m.vision)t.appendChild(el("span","tag ac","Sees images"));
+    if(/coder/i.test(id))t.appendChild(el("span","tag","Code"));
+    if(/math/i.test(id))t.appendChild(el("span","tag","Maths"));
+    if(isRec)t.appendChild(el("span","tag ac","Recommended"));
+    if(on)t.appendChild(el("span","tag ac","Installed"));else if(pt)t.appendChild(el("span","tag w","Incomplete"));
+    if(mb(m)>D.budget)t.appendChild(el("span","tag w","Heavy for this device"));
+    if(D.quota&&dl(m)*1e9>D.quota*.9)t.appendChild(el("span","tag w","Too big to save here"));
+    info.append(t,el("span","small",blurb(id)),el("span","small","About "+dl(m)+" GB to download. Needs about "+gb(m)+" GB of memory."));
+    const use=el("button","primary",id===activeId?"In use":on?"Use":"Download");use.disabled=busy||id===activeId||!D.can;use.onclick=()=>load(id);
+    row.append(info,use);
+    if(on||pt){const del=el("button","danger",armed===id?"Confirm delete":"Delete");del.disabled=busy;del.onclick=()=>{if(armed===id)remove(id);else{armed=id;renderLib();setTimeout(()=>{if(armed===id){armed=null;renderLib()}},3500)}};row.appendChild(del)}
+    box.appendChild(row);
+  }
+}
+async function refreshInstalled(){
+  installed.clear();partial.clear();
+  for(const m of ALL){const st=await lm.state(m.model_id);if(st==="done")installed.add(m.model_id);else if(st==="part")partial.add(m.model_id)}
+}
+async function storage(){try{const h=await lm.hw();$("store").textContent="Models saved on this PC: "+h.modelsGB.toFixed(1)+" GB in "+h.dir+"."}catch(e){}}
+async function awake(on){try{if(on)wl=navigator.wakeLock?await navigator.wakeLock.request("screen"):null;else if(wl){await wl.release();wl=null}}catch(e){}}
+async function load(id){
+  if(busy)return;busy=true;armed=null;$("prog").hidden=false;$("bar").style.width="0";$("pt").className="small";$("pt").textContent="Starting…";renderLib();awake(true);
+  try{
+    if(engine){try{await engine.unload()}catch(e){}engine=null;activeId=null}
+    engine=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>{$("bar").style.width=Math.round((r.progress||0)*100)+"%";$("pt").textContent=r.text||""}});
+    activeId=id;retried=false;history=[];try{localStorage.setItem("lmp.worked","1")}catch(e){}$("log").replaceChildren();note("Loaded "+nice(base(id))+". Everything stays on this device.");welcome();
+    try{navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+    $("prog").hidden=true;
+  }catch(e){engine=null;activeId=null;const mm=ALL.find(x=>x.model_id===id);if(mm&&memErr(e))cap(mb(mm)-1);$("pt").textContent="Could not load this model. "+fe(e);$("pt").className="small err"}
+  busy=false;awake(false);await refreshInstalled();renderLib();storage();show(engine?"chat":"lib");
+}
+async function remove(id){
+  armed=null;busy=true;renderLib();
+  try{
+    if(id===activeId){try{await engine.unload()}catch(e){}engine=null;activeId=null}
+    try{await webllm.deleteModelAllInfoInCache(id)}catch(e){}
+  }catch(e){$("pt").textContent="Could not delete: "+fe(e);$("pt").className="small err";$("prog").hidden=false}
+  busy=false;await refreshInstalled();renderLib();storage();show("lib");
+}
+$("wipe").onclick=async()=>{
+  const b=$("wipe");
+  if(armed!=="all"){armed="all";b.textContent="Tap again to delete every downloaded model";setTimeout(()=>{if(armed==="all"){armed=null;b.textContent="Delete all downloaded models"}},4000);return}
+  armed=null;b.textContent="Delete all downloaded models";busy=true;renderLib();
+  try{if(engine){try{await engine.unload()}catch(e){}engine=null;activeId=null}await lm.wipe()}catch(e){}
+  busy=false;await refreshInstalled();renderLib();storage();show("lib");
+};
+
+function copy(t,b){const o=b.textContent,done=k=>{b.textContent=k?"Copied":"Select and copy";setTimeout(()=>b.textContent=o,1500)};
+  (navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>false):Promise.resolve(false)).then(k=>{if(!k){try{const a=el("textarea");a.value=t;document.body.appendChild(a);a.select();k=document.execCommand("copy");a.remove()}catch(e){}}done(k)})}
+function md(c,t){
+  c.replaceChildren();
+  const k=t.match(/^\s*<think>([\s\S]*?)(<\/think>|$)/);
+  if(k){const d=el("details","think");d.append(el("summary",null,k[2]?"Thought process":"Thinking…"),el("div",null,k[1].trim()));c.appendChild(d);t=t.slice(k[0].length).replace(/^\s+/,"")}
+  t.split("```").forEach((p,i)=>{
+    if(i%2){const nl=p.indexOf("\n"),code=(nl>-1&&/^[\w+#-]*$/.test(p.slice(0,nl).trim())?p.slice(nl+1):p).replace(/\n$/,"");const pre=el("pre"),b=el("button","cp","Copy");b.onclick=()=>copy(code,b);pre.append(b,el("code",null,code));c.appendChild(pre)}
+    else if(p){const s=el("span");p.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).forEach(x=>{if(/^\*\*.+\*\*$/.test(x))s.appendChild(el("strong",null,x.slice(2,-2)));else if(/^`.+`$/.test(x))s.appendChild(el("code","ic",x.slice(1,-1)));else s.appendChild(document.createTextNode(x))});c.appendChild(s)}
+  });
+}
+const scroll=()=>{$("log").scrollTop=1e9},near=()=>{const l=$("log");return l.scrollHeight-l.scrollTop-l.clientHeight<90};
+function note(t){$("log").appendChild(el("div","m sys",t));scroll()}
+function welcome(){const h=el("div");h.id="hi";h.append(el("h2",null,"What can I help with?"));const c=el("div","chips");IDEAS.forEach(t=>{const b=el("button",null,t);b.onclick=()=>{$("in").value=t;submit()};c.appendChild(b)});h.appendChild(c);$("log").appendChild(h)}
+function sysText(){const c=$("sys").value.trim();return BASE+(c?"\n\nStanding rules from the user:\n"+c:"")}
+
+const wsearch=q=>lm.search(q);
+const ctxText=r=>"Web search results, fetched just now from the web. Use them to answer the user's latest question, and write the source number like [1] after facts taken from it. If the results do not answer the question, say so, then answer from your own knowledge and make clear that part is not from the search.\n\n"+r.map((x,i)=>"["+(i+1)+"] "+x.t+"\n"+x.x).join("\n\n");
+async function gen(){
+  busy=true;$("send").hidden=true;$("stop").hidden=false;$("stats").textContent="";
+  const wrap=el("div","m ai"),body=el("div","body live","…");wrap.appendChild(body);$("log").appendChild(wrap);scroll();
+  let recent=history.slice(-12).map(m=>m.role==="assistant"?{...m,content:m.content.replace(/<think>[\s\S]*?(<\/think>|$)\s*/,"")}:m);while(recent.length&&recent[0].role!=="user")recent.shift();
+  let out="",usage=null,raf=0,stick=true,lost=false;
+  const flush=()=>{raf=0;md(body,out);if(stick)scroll()};
+  try{
+    const s=await engine.chat.completions.create({messages:[{role:"system",content:sysText()+(lastCtx?"\n\n"+lastCtx:"")},...recent],stream:true,stream_options:{include_usage:true},temperature:+$("temp").value,max_tokens:2048,...(/qwen3/i.test(activeId||"")?{extra_body:{enable_thinking:$("think").checked}}:{})});
+    for await(const c of s){const d=c.choices[0]?.delta?.content;if(d){out+=d;stick=near();if(!raf)raf=requestAnimationFrame(flush)}if(c.usage)usage=c.usage}
+    if(raf)cancelAnimationFrame(raf);
+    if(out)md(body,out);else body.textContent="(no answer)";
+    history.push({role:"assistant",content:out});retried=false;
+    const sp=usage&&usage.extra&&usage.extra.decode_tokens_per_s;if(sp)$("stats").textContent=sp.toFixed(1)+" tokens per second";
+  }catch(e){if(raf)cancelAnimationFrame(raf);if(out){md(body,out);history.push({role:"assistant",content:out})}else if(lostErr(e)){lost=true;body.textContent="The AI engine stopped, usually because the graphics memory ran out. Restarting it…"}else body.textContent="Something went wrong. "+fe(e)}
+  body.classList.remove("live");
+  if(out&&lastSrc.length){const sd=el("div","src","Sources: ");lastSrc.forEach((x,i)=>{if(/^https?:\/\//.test(x.u)){const a=el("a",null,"["+(i+1)+"] "+x.t);a.href=x.u;a.target="_blank";a.rel="noopener noreferrer";sd.appendChild(a)}});wrap.appendChild(sd)}
+  if(out){const a=el("div","act2"),b=el("button",null,"Copy");b.onclick=()=>copy(out,b);a.appendChild(b);wrap.appendChild(a)}
+  busy=false;$("send").hidden=false;$("stop").hidden=true;scroll();if(!D.mobile)$("in").focus();
+  if(lost){busy=true;if(await recover()){wrap.remove();return gen()}busy=false;body.textContent="The graphics driver stopped. Close every browser window, open Local Mind again, and pick a smaller model if it repeats.";$("stats").textContent="";await refreshInstalled();renderLib();show("lib")}
+}
+async function ask(shown,prompt,force){
+  const h=$("hi");if(h)h.remove();history.forEach(m=>{if(Array.isArray(m.content))m.content=m.content[0].text});
+  history.push({role:"user",content:pic?[{type:"text",text:prompt},{type:"image_url",image_url:{url:pic}}]:prompt});
+  const ub=el("div","m me",shown);if(pic){const im=el("img","thumb");im.src=pic;ub.prepend(im)}$("log").appendChild(ub);pic=null;scroll();lastCtx="";lastSrc=[];
+  if(force===true||(force===undefined&&$("web").checked&&prompt.length<=300)){
+    if(!navigator.onLine)note("You are offline, so this answer is not searched.");
+    else{busy=true;$("stats").textContent="Searching the web…";const r=await wsearch(prompt);busy=false;$("stats").textContent="";if(r.length){lastSrc=r;lastCtx=ctxText(r)}else note("No web results found, so this answer is not searched.")}
+  }
+  return gen();
+}
+function retry(){if(busy||!history.length)return;if(history[history.length-1].role==="assistant"){history.pop();const l=$("log");if(l.lastChild)l.lastChild.remove()}if(history.length)gen()}
+function exportChat(){const t=history.map(m=>(m.role==="user"?"You: ":"AI: ")+(Array.isArray(m.content)?m.content[0].text:m.content)).join("\n\n")+"\n\nMade by Ahnaf T. and Claude (Local Mind)";const a=el("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download="local-mind-chat.txt";a.click();URL.revokeObjectURL(a.href)}
+function help(){note("Commands\n"+Object.entries(CMDS).map(([k,v])=>"/"+k+"  "+v.d).join("\n")+"\n"+Object.entries(LOCAL).map(([k,v])=>"/"+k+"  "+v).join("\n"))}
+function clearChat(){history=[];$("log").replaceChildren();$("stats").textContent="";try{engine&&engine.resetChat()}catch(e){}note("New chat started.");welcome()}
+
+function submit(){
+  const text=$("in").value.trim();if(!text||busy||!engine)return;$("in").value="";fit();pal();
+  if(text[0]==="/"){
+    const sp=text.indexOf(" "),name=(sp<0?text.slice(1):text.slice(1,sp)).toLowerCase(),arg=sp<0?"":text.slice(sp+1).trim();
+    if(CMDS[name]){if(!arg||(name==="translate"&&!arg.includes(":"))){note("Usage: "+(name==="translate"?CMDS[name].d:"/"+name+" <your text>"));return}return ask(text,CMDS[name].p(arg),false)}
+    if(name==="search"){if(!arg){note("Usage: /search <your question>");return}return ask(text,arg,true)}
+    if(name==="help")return help();if(name==="clear")return clearChat();if(name==="model")return show("lib");if(name==="export")return exportChat();if(name==="retry")return retry();
+    if(name==="system"){$("sys").value=arg;$("sys").closest("details").open=true;save();return note(arg?"Standing instructions updated.":"Standing instructions cleared.")}
+    return note("Unknown command. Type /help to see all commands.");
+  }
+  ask(text,text);
+}
+function pal(){
+  const v=$("in").value,p=$("pal");p.replaceChildren();
+  if(v[0]!=="/"||v.includes(" ")){p.hidden=true;return}
+  const all={...Object.fromEntries(Object.entries(CMDS).map(([k,x])=>[k,x.d])),...LOCAL};
+  Object.keys(all).filter(k=>k.startsWith(v.slice(1).toLowerCase())).forEach(k=>{const b=el("button",null,"/"+k);b.title=all[k];b.onclick=()=>{$("in").value="/"+k+" ";$("in").focus();pal()};p.appendChild(b)});
+  p.hidden=!p.children.length;
+}
+function fit(){const t=$("in");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,180)+"px"}
+function save(){try{localStorage.setItem("lmp1",JSON.stringify({sys:$("sys").value,t:$("temp").value,w:$("web").checked}))}catch(e){}}
+
+const shrink=f=>new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1024/Math.max(i.width,i.height)),c=el("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL("image/jpeg",.85))};i.src=u});
+function toast(t,b,f){const x=$("toast");x.replaceChildren(el("span",null,t));if(b){const k=el("button","primary",b);k.onclick=f;x.appendChild(k)}else setTimeout(()=>{x.hidden=true},6000);x.hidden=false}
+const net=()=>{const o=navigator.onLine,n=$("net");n.textContent=o?"Online":"Offline";n.className="pill"+(o?"":" off");$("web").disabled=!o};
+addEventListener("online",net);addEventListener("offline",net);net();
+
+$("att").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];$("file").value="";if(!f)return;pic=await shrink(f);note("Picture attached. Now ask your question about it.")};
+$("hfadd").onclick=async()=>{const v=$("hf").value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(v)){toast("Type it as user/repo, for example unsloth/gemma-3-1b-it-GGUF");return}try{await lm.addCustom(v);ALL=await shim.list();$("hf").value="";await refreshInstalled();renderLib();toast("Added. Press Download on it.")}catch(e){toast("Could not add it: "+clean(e).message)}};
+$("send").onclick=submit;$("stop").onclick=()=>engine&&engine.interruptGenerate();
+$("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!D.mobile){e.preventDefault();submit()}});$("in").addEventListener("input",()=>{fit();pal()});
+const tvt=()=>{const v=+$("temp").value;$("tv").textContent=v+" ("+(v<=.3?"precise":v<=.7?"balanced":"imaginative")+")"};$("temp").oninput=()=>{tvt();save()};$("web").onchange=()=>{$("webn").hidden=!$("web").checked;save()};$("sys").oninput=save;
+$("preset").onchange=()=>{$("sys").value=PRESETS[$("preset").value];save()};
+$("retry").onclick=retry;$("clear").onclick=clearChat;
+$("chip").onclick=()=>show("lib");$("back").onclick=()=>show("chat");$("q").oninput=renderLib;$("big").onchange=renderLib;
+try{const j=JSON.parse(localStorage.getItem("lmp1")||"null");if(j){$("sys").value=j.sys||"";$("temp").value=j.t||"0.3";$("web").checked=!!j.w}}catch(e){}tvt();$("webn").hidden=!$("web").checked;
+$("in").placeholder=D.mobile?"Message, or type / for commands":"Message, or type / for commands. Enter sends, Shift+Enter adds a line.";
+(async()=>{
+  await detect();
+  webllm=shim;ALL=await shim.list();REC=pick();renderDevice();renderLib();await refreshInstalled();renderLib();storage();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "local-mind-repo",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Build tools for Local Mind, private AI on your own PC",
+  "scripts": {
+    "start": "electron src",
+    "engine": "node scripts/build.mjs engine",
+    "dist": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

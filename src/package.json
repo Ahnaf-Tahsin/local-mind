@@ -1,0 +1,8 @@
+{
+  "name": "local-mind",
+  "productName": "Local Mind",
+  "version": "2.0.0",
+  "description": "Private AI that runs on your own PC",
+  "author": "Ahnaf T.",
+  "main": "main.js"
+}

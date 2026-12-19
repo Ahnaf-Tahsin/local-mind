@@ -1,0 +1,34 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish a release with this version, like 2.0.1. Leave empty to only build."
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: node scripts/build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Local-Mind-Windows
+          path: dist/Local-Mind-Windows.zip
+      - name: Publish release
+        if: ${{ inputs.version != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Local Mind ${{ inputs.version }} for Windows
+          files: dist/Local-Mind-Windows.zip
+          generate_release_notes: true
