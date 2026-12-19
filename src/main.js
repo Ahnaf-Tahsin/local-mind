@@ -1,4 +1,4 @@
-const{app,BrowserWindow,ipcMain,shell,Menu}=require("electron");
+const{app,BrowserWindow,ipcMain,shell,Menu,net:enet}=require("electron");
 const path=require("path"),fs=require("fs"),os=require("os"),net=require("net"),https=require("https");
 const{spawn,execFile}=require("child_process");
 const UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -158,24 +158,95 @@ async function wiki(q){
     return Object.values(j.query&&j.query.pages||{}).filter(x=>x.extract).sort((a,b)=>a.index-b.index).map(x=>({t:x.title,u:x.fullurl,x:x.extract.trim()}));
   }catch{return[]}
 }
+// Uses Electron's own network stack (same as Chrome), which search sites block far less than plain Node requests.
+const get=(u,o={})=>enet.fetch(u,{...o,headers:{"user-agent":UA,"accept":"text/html,application/xhtml+xml,*/*;q=0.8","accept-language":"en-US,en;q=0.9",...(o.headers||{})}});
+const blocked=(s,h)=>s===202||s===403||s===429||/anomaly[-_.]|challenge-form|bots use duckduckgo|unusual traffic/i.test(h);
+const unwrap=u=>{
+  u=u.replace(/&amp;/g,"&");
+  let g=u.match(/[?&]uddg=([^&]+)/);if(g)u=decodeURIComponent(g[1]);
+  g=u.match(/bing\.com\/ck\/a\?.*[?&]u=a1([^&]+)/);   // Bing wraps links as base64
+  if(g){try{u=Buffer.from(g[1].replace(/-/g,"+").replace(/_/g,"/"),"base64").toString("utf8")}catch{}}
+  if(u.startsWith("//"))u="https:"+u;
+  return u;
+};
+const okUrl=u=>/^https?:\/\//.test(u)&&!/duckduckgo\.com\/(y\.js|l\/|\?)|bing\.com\/(ck|search)/.test(u);
+const attr=(tag,n)=>{const m=tag.match(new RegExp(n+"=[\"']([^\"']+)[\"']","i"));return m?m[1]:""};
+function parseDdgHtml(h){
+  const out=[];
+  for(const m of h.matchAll(/<a[^>]*class="[^"]*result__a[^"]*"[^>]*>[\s\S]*?<\/a>[\s\S]*?class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/g)){
+    const tag=m[0].match(/<a[^>]*>/)[0],u=unwrap(attr(tag,"href"));
+    if(okUrl(u))out.push({t:strip(m[0].replace(/<a[^>]*result__snippet[\s\S]*$/,"")),u,x:strip(m[1])});
+    if(out.length>=5)break;
+  }
+  return out;
+}
+function parseDdgLite(h){
+  const out=[];
+  for(const m of h.matchAll(/<a[^>]*result-link[^>]*>([\s\S]*?)<\/a>[\s\S]*?<td[^>]*result-snippet[^>]*>([\s\S]*?)<\/td>/g)){
+    const tag=m[0].match(/<a[^>]*>/)[0],u=unwrap(attr(tag,"href"));
+    if(okUrl(u))out.push({t:strip(m[1]),u,x:strip(m[2])});
+    if(out.length>=5)break;
+  }
+  return out;
+}
+function parseBing(h){
+  const out=[];
+  for(const m of h.matchAll(/<li class="b_algo"[\s\S]*?<\/li>/g)){
+    const a=m[0].match(/<h2[^>]*>\s*<a[^>]*>[\s\S]*?<\/a>/);if(!a)continue;
+    const u=unwrap(attr(a[0].match(/<a[^>]*>/)[0],"href")),p=m[0].match(/<p[^>]*>([\s\S]*?)<\/p>/);
+    if(okUrl(u))out.push({t:strip(a[0]),u,x:p?strip(p[1]):""});
+    if(out.length>=5)break;
+  }
+  return out;
+}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return u}};
+// Reads a page like a person skimming: drops menus and ads, then keeps the paragraphs that best match the search words.
+function pick(html,q){
+  html=html.slice(0,600000);
+  const date=((html.match(/<meta[^>]+(?:article:published_time|datePublished)[^>]+content=["']([^"']+)["']/i)||html.match(/"datePublished"\s*:\s*"([^"]+)"/)||[])[1]||"").slice(0,10);
+  const body=html.replace(/<(script|style|nav|header|footer|aside|form|svg|noscript)[\s\S]*?<\/\1>/gi," ");
+  let main=(body.match(/<(article|main)[\s\S]*?<\/\1>/i)||[body])[0];if(strip(main).length<400)main=body;
+  const words=[...new Set(q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2))];
+  const paras=[...main.matchAll(/<(p|li|h[1-3])[^>]*>([\s\S]*?)<\/\1>/gi)].map(m=>strip(m[2])).filter(t=>t.length>50);
+  if(paras.length<2)return{x:strip(main).slice(0,1600),date};
+  const sc=paras.map((t,i)=>{const l=t.toLowerCase();return{i,t,s:words.reduce((a,w)=>a+(l.includes(w)?1:0),0)+(i<3?.5:0)}});
+  let n=0;const keep=[];for(const p of [...sc].sort((a,b)=>b.s-a.s)){if(n>1600)break;keep.push(p);n+=p.t.length}
+  return{x:keep.sort((a,b)=>a.i-b.i).map(p=>p.t).join(" ").slice(0,1800),date};
+}
+const ENGINES=[
+  ["DuckDuckGo",q=>get("https://html.duckduckgo.com/html/",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","origin":"https://html.duckduckgo.com","referer":"https://html.duckduckgo.com/"},body:"q="+encodeURIComponent(q)+"&b=&kl="}),parseDdgHtml],
+  ["DuckDuckGo Lite",q=>get("https://lite.duckduckgo.com/lite/",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","origin":"https://lite.duckduckgo.com","referer":"https://lite.duckduckgo.com/"},body:"q="+encodeURIComponent(q)}),parseDdgLite],
+  ["Bing",q=>get("https://www.bing.com/search?form=QBRE&setlang=en&q="+encodeURIComponent(q)),parseBing]
+];
+let ddgSkipUntil=0;
 ipcMain.handle("search",async(e,q)=>{
-  const hits=[];
-  try{
-    const r=await fetch("https://html.duckduckgo.com/html/",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","user-agent":UA},body:"q="+encodeURIComponent(String(q).slice(0,300)),signal:AbortSignal.timeout(10000)});
-    const h=await r.text();
-    for(const m of h.matchAll(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g)){
-      let u=m[1].replace(/&amp;/g,"&");const g=u.match(/[?&]uddg=([^&]+)/);if(g)u=decodeURIComponent(g[1]);if(u.startsWith("//"))u="https:"+u;
-      if(!/^https?:\/\//.test(u)||/duckduckgo\.com\/y\.js/.test(u))continue;
-      hits.push({t:strip(m[2]),u,x:strip(m[3])});if(hits.length>=5)break;
-    }
-  }catch{}
-  if(!hits.length)return wiki(String(q));
-  await Promise.all(hits.slice(0,3).map(async h=>{try{
-    const r=await fetch(h.u,{headers:{"user-agent":UA},signal:AbortSignal.timeout(8000)});
-    if(!/text\/html/.test(r.headers.get("content-type")||""))return;
-    const t=strip((await r.text()).slice(0,500000));if(t.length>400)h.x=t.slice(0,1800);
-  }catch{}}));
-  return hits.slice(0,4);
+  q=String(q).slice(0,300);
+  let hits=[],engine="",why=[];
+  for(const[name,run,parse]of ENGINES){
+    if(name.startsWith("DuckDuckGo")&&Date.now()<ddgSkipUntil){why.push(name+": paused after a block");continue}
+    try{
+      const r=await run(q),h=await r.text();
+      if(blocked(r.status,h)){why.push(name+": blocked (HTTP "+r.status+")");if(name.startsWith("DuckDuckGo"))ddgSkipUntil=Date.now()+90000;continue}
+      hits=parse(h);
+      if(hits.length){engine=name;break}
+      why.push(name+": no results found (HTTP "+r.status+")");
+    }catch(err){why.push(name+": "+String(err.message||err).slice(0,60))}
+  }
+  if(!hits.length){
+    hits=await wiki(q);engine="Wikipedia";
+    if(!hits.length)return[];
+  }
+  if(engine!=="Wikipedia"){
+    const seen=new Set();hits=hits.filter(h=>{const k=host(h.u);if(seen.has(k))return false;seen.add(k);return true});
+    await Promise.all(hits.slice(0,4).map(async h=>{try{
+      const r=await get(h.u,{signal:AbortSignal.timeout(8000)});
+      if(!/text\/html/.test(r.headers.get("content-type")||""))return;
+      const p=pick(await r.text(),q);if(p.x.length>300)h.x=p.x;if(/^\d{4}-\d\d-\d\d$/.test(p.date))h.d=p.date;
+    }catch{}}));
+  }
+  hits=hits.slice(0,4).map(h=>({...h,e:engine}));
+  if(hits[0])hits[0].why=why.join("; ");
+  return hits;
 });
 
 // ---- window ----

@@ -286,7 +286,25 @@ function welcome(){const h=el("div");h.id="hi";h.append(el("h2",null,"What can I
 function sysText(){const c=$("sys").value.trim();return BASE+(c?"\n\nStanding rules from the user:\n"+c:"")}
 
 const wsearch=q=>lm.search(q);
-const ctxText=r=>"Web search results, fetched just now from the web. Use them to answer the user's latest question, and write the source number like [1] after facts taken from it. If the results do not answer the question, say so, then answer from your own knowledge and make clear that part is not from the search.\n\n"+r.map((x,i)=>"["+(i+1)+"] "+x.t+"\n"+x.x).join("\n\n");
+const today=()=>new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+const hn=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch{return""}};
+const ctxText=(r,q)=>"Today is "+today()+". Web search for \u201c"+q+"\u201d, fetched just now. Use these results to answer the user's latest question and write the source number like [1] after facts taken from it. Prefer newer sources, and say so when sources disagree. If the results do not answer the question, say so, then answer from your own knowledge and make clear that part is not from the search.\n\n"+r.map((x,i)=>"["+(i+1)+"] "+x.t+(hn(x.u)||x.d?" ("+[hn(x.u),x.d].filter(Boolean).join(", ")+")":"")+"\n"+x.x).join("\n\n");
+const FILL=/^(please|can you|could you|would you|will you|tell me|show me|i want to know|i would like to know|hey|hi|hello|search the web for|search for|look up|find out|find)\b[\s,:-]*/i;
+const plainQuery=p=>{let q=p.replace(/\s+/g," ").trim();for(let i=0;i<3;i++)q=q.replace(FILL,"");return q.replace(/[?!.]+$/,"").slice(0,120)||p.slice(0,120)};
+// Turns the chat message into a short search query using the loaded model (falls back to simple cleanup).
+async function searchQuery(prompt){
+  const fb=plainQuery(prompt);if(!engine)return fb;
+  try{
+    const ctx=history.slice(-5,-1).map(m=>(m.role==="user"?"User: ":"Assistant: ")+String(Array.isArray(m.content)?m.content[0].text:m.content).replace(/<think>[\s\S]*?(<\/think>|$)/g,"").slice(0,300)).join("\n");
+    const sys="Today is "+today()+". Turn the user's last message into one short web search query of 3 to 8 words. Use the conversation for context, keep names, places and years, and add nothing else. Reply with the query only, on one line, without quotes.";
+    const job=(async()=>{const s=await engine.chat.completions.create({messages:[{role:"system",content:sys},{role:"user",content:(ctx?"Conversation so far:\n"+ctx+"\n\n":"")+"Last message: "+prompt}],temperature:0,max_tokens:40,...(/qwen3/i.test(activeId||"")?{extra_body:{enable_thinking:false}}:{})});let o="";for await(const c of s){const d=c.choices[0]?.delta?.content;if(d)o+=d}return o})();
+    job.catch(()=>{});
+    const out=await Promise.race([job,new Promise((_,j)=>setTimeout(()=>j(new Error("slow")),20000))]);
+    const q=out.replace(/<think>[\s\S]*?(<\/think>|$)/g,"").split("\n").map(s=>s.trim()).find(Boolean)||"";
+    const c=q.replace(/^(search query|query)\s*:\s*/i,"").replace(/^["'\u201c\u201d]+|["'\u201c\u201d]+$/g,"").trim();
+    return c.length>=3&&c.length<=120?c:fb;
+  }catch{try{engine.interruptGenerate()}catch{}return fb}
+}
 async function gen(){
   busy=true;$("send").hidden=true;$("stop").hidden=false;$("stats").textContent="";
   const wrap=el("div","m ai"),body=el("div","body live","…");wrap.appendChild(body);$("log").appendChild(wrap);scroll();
@@ -313,7 +331,7 @@ async function ask(shown,prompt,force){
   const ub=el("div","m me",shown);if(pic){const im=el("img","thumb");im.src=pic;ub.prepend(im)}$("log").appendChild(ub);pic=null;scroll();lastCtx="";lastSrc=[];
   if(force===true||(force===undefined&&$("web").checked&&prompt.length<=300)){
     if(!navigator.onLine)note("You are offline, so this answer is not searched.");
-    else{busy=true;$("stats").textContent="Searching the web…";const r=await wsearch(prompt);busy=false;$("stats").textContent="";if(r.length){lastSrc=r;lastCtx=ctxText(r)}else note("No web results found, so this answer is not searched.")}
+    else{busy=true;$("stats").textContent="Searching the web…";const sq=await searchQuery(prompt);$("stats").textContent="Searching the web for “"+sq+"”…";const r=await wsearch(sq);busy=false;$("stats").textContent="";if(r.length){lastSrc=r;lastCtx=ctxText(r,sq);if(r[0].e==="Wikipedia")note("Live web search was unavailable"+(r[0].why?" ("+r[0].why+")":"")+", so Wikipedia was used instead.")}else note("No web results found, so this answer is not searched.")}
   }
   return gen();
 }
