@@ -45,22 +45,40 @@ function pickFiles(c,x){
   const p=x.mm.find(f=>/f16|bf16|f32/i.test(f.rfilename))||x.mm[0];
   return{files:[{name:m.rfilename,size:m.size||0,role:"model"},...(c.vision&&p?[{name:p.rfilename,size:p.size||0,role:"mmproj"}]:[])]};
 }
+// Downloads url to dest. A half-finished download is kept as dest+".part" and resumed next time;
+// it is only renamed to dest after its size has been checked against what the server reports.
 function fetchTo(url,dest,onP){return new Promise((res,rej)=>{
   fs.mkdirSync(path.dirname(dest),{recursive:true});
-  const part=dest+".part",have=fs.existsSync(part)?fs.statSync(part).size:0;
-  const go=(u,n)=>{
-    const h={"User-Agent":UA};if(have)h.Range="bytes="+have+"-";
+  const part=dest+".part",partSize=()=>{try{return fs.statSync(part).size}catch{return 0}},drop=()=>{try{fs.rmSync(part,{force:true})}catch{}};
+  const go=(u,n,fresh)=>{
+    const have=fresh?0:partSize(),h={"User-Agent":UA};if(have)h.Range="bytes="+have+"-";
     const rq=https.get(u,{headers:h},r=>{
       const s=r.statusCode;
-      if([301,302,303,307,308].includes(s)){r.resume();return n>8?rej(new Error("Too many redirects.")):go(new URL(r.headers.location,u).href,n+1)}
-      if(s===416){try{fs.renameSync(part,dest)}catch{}return res()}
+      if([301,302,303,307,308].includes(s)){r.resume();return n>8?rej(new Error("Too many redirects.")):go(new URL(r.headers.location,u).href,n+1,fresh)}
+      if(s===416){
+        // "Range not satisfiable": our partial file is at or past the end of the real file.
+        // Accept it only if it is exactly the size the server reports. Otherwise start over, once.
+        r.resume();const m=/\/(\d+)\s*$/.exec(r.headers["content-range"]||"");
+        if(have&&m&&+m[1]===have){try{fs.renameSync(part,dest);return res()}catch(e){return rej(e)}}
+        if(fresh)return rej(new Error("The download server refused the request (error 416). Try again later."));
+        drop();return go(u,n,true);
+      }
       if(s!==200&&s!==206){r.resume();return rej(new Error("Download failed (error "+s+")."))}
-      const resume=s===206,total=(resume?have:0)+(+r.headers["content-length"]||0);let got=resume?have:0;
+      const resume=s===206,cr=/^bytes (\d+)-\d+\/(\d+|\*)$/.exec(r.headers["content-range"]||"");
+      // A resumed answer must continue exactly where our partial file ends, or appending would corrupt it.
+      if(resume&&(!cr||+cr[1]!==have)){r.resume();if(fresh)return rej(new Error("The download server sent the wrong part of the file. Try again later."));drop();return go(u,n,true)}
+      const len=+r.headers["content-length"]||0,total=resume?(cr[2]!=="*"?+cr[2]:(len?have+len:0)):len;let got=resume?have:0;
       const ws=fs.createWriteStream(part,{flags:resume?"a":"w"});
-      r.on("data",c=>{got+=c.length;onP(got,total)});r.on("error",rej);ws.on("error",rej);
-      ws.on("finish",()=>{try{fs.renameSync(part,dest);res()}catch(e){rej(e)}});r.pipe(ws);
+      r.on("data",c=>{got+=c.length;onP(got,total)});r.on("error",e=>{ws.destroy();rej(e)});ws.on("error",rej);
+      r.on("close",()=>{if(!r.complete){ws.destroy();rej(new Error("Network problem while downloading: the connection closed early. Start the download again to continue."))}});
+      ws.on("finish",()=>{
+        const sz=partSize();
+        if(total&&sz!==total){if(sz>total)drop();return rej(new Error(sz<total?"The download was cut short. Start it again to continue where it stopped.":"The downloaded file has the wrong size. Start the download again."))}
+        try{fs.renameSync(part,dest);res()}catch(e){rej(e)}
+      });
+      r.pipe(ws);
     });rq.on("error",e=>rej(new Error("Network problem while downloading: "+e.message)))};
-  go(url,0)})}
+  go(url,0,false)})}
 
 // ---- the AI engine (llama.cpp) ----
 function stopServer(){if(proc){try{proc.kill()}catch{}proc=null}cur=null}
@@ -89,8 +107,10 @@ async function launch(files,cpuOnly){
 
 ipcMain.handle("catalog",()=>catalog());
 ipcMain.handle("state",(e,id)=>{const d=dirOf(id);try{const m=JSON.parse(fs.readFileSync(path.join(d,"meta.json"),"utf8"));if(m.files.every(f=>fs.existsSync(path.join(d,path.basename(f.name)))))return"done"}catch{}try{return fs.readdirSync(d).length?"part":"none"}catch{return"none"}});
-ipcMain.handle("del",(e,id)=>{if(cur===id)stopServer();fs.rmSync(dirOf(id),{recursive:true,force:true})});
-ipcMain.handle("wipe",()=>{stopServer();fs.rmSync(MODELS(),{recursive:true,force:true})});
+// Windows can keep a model file locked for a moment after the engine is stopped, so deleting retries briefly and reports real failures.
+const rmDir=p=>fs.promises.rm(p,{recursive:true,force:true,maxRetries:8,retryDelay:250});
+ipcMain.handle("del",async(e,id)=>{const d=dirOf(id);if(path.dirname(d)!==MODELS())throw new Error("Unknown model.");if(cur===id)stopServer();await rmDir(d)});
+ipcMain.handle("wipe",async()=>{stopServer();await rmDir(MODELS())});
 ipcMain.handle("unload",()=>{stopServer()});
 ipcMain.handle("addCustom",async(e,repo)=>{
   const id=repo.split("/")[1].replace(/-GGUF$/i,"");

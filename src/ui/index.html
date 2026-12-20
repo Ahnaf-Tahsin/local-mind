@@ -253,19 +253,23 @@ async function load(id){
   }catch(e){engine=null;activeId=null;const mm=ALL.find(x=>x.model_id===id);if(mm&&memErr(e))cap(mb(mm)-1);$("pt").textContent="Could not load this model. "+fe(e);$("pt").className="small err"}
   busy=false;awake(false);await refreshInstalled();renderLib();storage();show(engine?"chat":"lib");
 }
+const delFe=e=>{const s=clean(e).message;return/EBUSY|EPERM|EACCES|in use|being used/i.test(s)?"A model file is still in use by another program. Wait a few seconds, close anything that may be using it, and try again.":s};
+const delFail=(what,e)=>{$("bar").style.width="0";$("pt").textContent=what+" "+delFe(e);$("pt").className="small err";$("prog").hidden=false};
 async function remove(id){
-  armed=null;busy=true;renderLib();
+  armed=null;busy=true;$("prog").hidden=true;renderLib();
   try{
     if(id===activeId){try{await engine.unload()}catch(e){}engine=null;activeId=null}
-    try{await webllm.deleteModelAllInfoInCache(id)}catch(e){}
-  }catch(e){$("pt").textContent="Could not delete: "+fe(e);$("pt").className="small err";$("prog").hidden=false}
+    await webllm.deleteModelAllInfoInCache(id);
+  }catch(e){delFail("Could not delete this model.",e)}
+  // The list is always read back from disk, so it shows what is really there (a half-deleted model shows as Incomplete).
   busy=false;await refreshInstalled();renderLib();storage();show("lib");
 }
 $("wipe").onclick=async()=>{
   const b=$("wipe");
   if(armed!=="all"){armed="all";b.textContent="Tap again to delete every downloaded model";setTimeout(()=>{if(armed==="all"){armed=null;b.textContent="Delete all downloaded models"}},4000);return}
-  armed=null;b.textContent="Delete all downloaded models";busy=true;renderLib();
-  try{if(engine){try{await engine.unload()}catch(e){}engine=null;activeId=null}await lm.wipe()}catch(e){}
+  armed=null;b.textContent="Delete all downloaded models";busy=true;$("prog").hidden=true;renderLib();
+  try{if(engine){try{await engine.unload()}catch(e){}engine=null;activeId=null}await lm.wipe()}
+  catch(e){delFail("Could not delete all models.",e)}
   busy=false;await refreshInstalled();renderLib();storage();show("lib");
 };
 
